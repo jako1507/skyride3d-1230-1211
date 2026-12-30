@@ -1,0 +1,29 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Bundle Three.js and fonts (game then works offline)
+        run: |
+          cd app/src/main/assets
+          curl -fL --retry 3 -o three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
+          F=https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed
+          curl -fL --retry 3 -o semi.ttf $F/BarlowCondensed-SemiBold.ttf
+          curl -fL --retry 3 -o bold.ttf $F/BarlowCondensed-ExtraBoldItalic.ttf
+      - run: gradle assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skyride3d-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
